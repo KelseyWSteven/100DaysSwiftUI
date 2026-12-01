@@ -14,7 +14,7 @@ struct LocationEditView: View {
     @State private var viewModel: LocationEditView.ViewModel
     
     
-    init(location: Location,  onSave: @escaping (Location) -> Void) {
+    init(location: Location, onSave: @escaping (Location) -> Void) {
         self.viewModel = ViewModel(location: location, onSave: onSave)
     }
     

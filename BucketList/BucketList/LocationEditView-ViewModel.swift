@@ -26,7 +26,7 @@ extension LocationEditView {
         var onSave: (Location) -> Void
         
         
-        init(location: Location,  onSave: @escaping (Location) -> Void) {
+        init(location: Location, onSave: @escaping (Location) -> Void) {
             self.name = location.name
             self.description = location.description
             self.loadingState = .loading
