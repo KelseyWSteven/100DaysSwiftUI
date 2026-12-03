@@ -28,10 +28,27 @@ struct WhoIMetApp: App {
 
 struct RootView: View {
     @Environment(\.modelContext) private var modelContext
+    @State private var router = Router()
     
     var body: some View {
         let repo = ContactRepository(context: modelContext)
         let viewModel = ContentView.ViewModel(repository: repo)
-        ContentView(viewModel: viewModel)
+        
+        NavigationStack(path: $router.path) {
+            ContentView(viewModel: viewModel)
+                .navigationDestination(for: Route.self) { route in
+                    switch route {
+                    case .createItem:
+                        CreateOrEditContact(contact: nil) { contact in
+                            viewModel.add(contact: contact)
+                        }
+                    case .itemDetail(let contact):
+                        CreateOrEditContact(contact: contact) { updatedContact in
+                            viewModel.update(updatedContact)
+                        }
+                    }
+                }
+        }
+        .environment(router)
     }
 }

@@ -10,6 +10,7 @@ import SwiftData
 
 
 struct ContactList: View {
+    @Environment(Router.self) private var router
     @Bindable var viewModel: ContentView.ViewModel
     
     var body: some View {
@@ -21,14 +22,35 @@ struct ContactList: View {
                 viewModel.delete(at: indexSet)
             }
         }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Add Contact", systemImage: "plus") {
+                    router.push(Route.createItem)
+                }
+            }
+            
+            if viewModel.hasContacts {
+                ToolbarItem(placement: .topBarLeading) {
+                    EditButton()
+                }
+            }
+        }
     }
 }
 
 
 #Preview(traits: .modifier(ExampleData())) {
     @Previewable @Environment(\.modelContext) var modelContext
+    @Previewable @State var router = Router()
+
     let repo = ContactRepository(context: modelContext)
     let viewModel = ContentView.ViewModel(repository: repo)
     
-    ContactList(viewModel: viewModel)
+    NavigationStack {
+        ContactList(viewModel: viewModel)
+            .onAppear {
+                viewModel.loadContacts()
+            }
+    }
+    .environment(router)
 }

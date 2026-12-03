@@ -17,7 +17,7 @@ struct ExampleData: PreviewModifier {
         // Remove existing models so we don't add duplicates
         try? container.mainContext.delete(model: Contact.self)
         
-        // Add a single Person to to database
+        // Add a single Contact to to database
         let systemImg = UIImage(systemName: "photo.artframe")!
                 .withTintColor(.cyan, renderingMode: .alwaysOriginal)
         let photoData = systemImg.pngData()!

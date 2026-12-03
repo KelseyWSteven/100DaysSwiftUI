@@ -27,9 +27,8 @@ struct ContactRow: View {
                 contactImage
                     .resizable()
                     .scaledToFit()
-                    .frame(maxWidth: 80, maxHeight: 80)
                     .clipShape(.circle)
-                    .padding()
+                    .frame(width: 80, height: 80)
                 
                 Spacer()
 

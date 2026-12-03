@@ -11,10 +11,10 @@ import PhotosUI
 
 
 struct CreateOrEditContact: View {
-    @Binding var navPath: NavigationPath
+    @Environment(Router.self) private var router
     
     @State private var selectedItem: PhotosPickerItem?
-    @State private var selectedImage: Image?
+    @State private var selectedImage: Image? = nil
     @State private var name: String = ""
     @State private var notes: String = ""
     @State private var photo: Data?
@@ -23,8 +23,7 @@ struct CreateOrEditContact: View {
     var contact: Contact?
 
     
-    init(contact: Contact? = nil, navPath: Binding<NavigationPath>, onSave: @escaping (Contact) -> Void) {
-        self._navPath = navPath
+    init(contact: Contact? = nil, onSave: @escaping (Contact) -> Void) {
         self.onSave = onSave
         self.contact = contact
 
@@ -33,8 +32,9 @@ struct CreateOrEditContact: View {
             _notes = State(initialValue: contact.notes)
             _photo = State(initialValue: contact.photo)
             
-            let uiImage = UIImage(data: self.photo!)!
-            _selectedImage = State(initialValue: Image(uiImage: uiImage))
+            if let uiImage = UIImage(data: contact.photo) {
+                _selectedImage = State(initialValue: Image(uiImage: uiImage))
+            }
         }
     }
     
@@ -93,7 +93,7 @@ struct CreateOrEditContact: View {
                 }
                 
                 onSave(toSave)
-                navPath.removeLast()
+                router.pop()
             }
         }
     }
@@ -102,13 +102,13 @@ struct CreateOrEditContact: View {
 
 #Preview(traits: .modifier(ExampleData())) {
     @Previewable @Query var contacts: [Contact]
-    @Previewable @State var navPath = NavigationPath()
-    
+    @Previewable @State var router = Router()
+
     NavigationStack {
+        //    CreateOrEditContact() // show UI without a loaded contact
+
         CreateOrEditContact(contact: contacts.first!,
-                            navPath: $navPath,
                             onSave: {contact in })
     }
-
-//    CreateOrEditContact() // show UI without a loaded contact
+    .environment(router)
 }
