@@ -39,13 +39,16 @@ struct RootView: View {
                 .navigationDestination(for: Route.self) { route in
                     switch route {
                     case .createItem:
-                        CreateOrEditContact(contact: nil) { contact in
+                        let addViewModel = CreateOrEditContactView.ViewModel(router: router) { contact in
                             viewModel.add(contact: contact)
                         }
+                        CreateOrEditContactView(viewModel: addViewModel)
                     case .itemDetail(let contact):
-                        CreateOrEditContact(contact: contact) { updatedContact in
+                        let updateViewModel = CreateOrEditContactView.ViewModel(contact: contact,
+                                                                          router: router) { updatedContact in
                             viewModel.update(updatedContact)
                         }
+                        CreateOrEditContactView(viewModel: updateViewModel)
                     }
                 }
         }
