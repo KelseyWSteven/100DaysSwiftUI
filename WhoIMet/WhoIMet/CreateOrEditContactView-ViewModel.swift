@@ -15,6 +15,8 @@ extension CreateOrEditContactView {
     @Observable
     class ViewModel {
         var router: Router
+        var locationManager = LocationManager()
+        
         var selectedItem: PhotosPickerItem?
         var selectedImage: Image? = nil
         var name: String = ""
@@ -22,6 +24,31 @@ extension CreateOrEditContactView {
         var photo: Data?
         var onSave: (Contact) -> Void
         var contact: Contact?
+        
+        var showMapView: Bool {
+            if let contact, let _ = contact.location {
+                return true
+            }
+            
+            if let location = locationManager.location {
+                return true
+            }
+            
+            return false
+        }
+        
+        var mapCoords: CLLocationCoordinate2D? {
+            if let contact, let location = contact.location {
+                return try! locationManager.convertDataToLocation(location)?.coordinate
+            }
+            
+            if contact == nil, let location = locationManager.location {
+                return location.coordinate
+            }
+            
+            return nil
+        }
+
         
         
         init(contact: Contact? = nil, router: Router, onSave: @escaping (Contact) -> Void) {
@@ -39,9 +66,7 @@ extension CreateOrEditContactView {
                     self.selectedImage = Image(uiImage: uiImage)
                 }
             }
-            
         }
-        
         
         func loadSelectedImage() async {
             if let imageData = try? await selectedItem?.loadTransferable(type: Data.self) {
@@ -58,13 +83,17 @@ extension CreateOrEditContactView {
             let toSave: Contact
             
             if let contact {
+                // Update existing contact
                 toSave = contact
                 toSave.name = name
                 toSave.notes = notes
                 toSave.photo = photo
+                
             } else {
+                // Save new contact
                 toSave = Contact(name: name,
                                  notes: notes,
+                                 location: locationManager.locationData,
                                  photo: photo)
             }
             

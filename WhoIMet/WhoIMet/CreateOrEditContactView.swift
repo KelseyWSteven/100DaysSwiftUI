@@ -8,6 +8,7 @@
 import SwiftUI
 import SwiftData
 import PhotosUI
+import MapKit
 
 
 struct CreateOrEditContactView: View {
@@ -31,29 +32,51 @@ struct CreateOrEditContactView: View {
                         .frame(minHeight: 120)
                 }
                 
-                PhotosPicker(selection: $viewModel.selectedItem, matching: .images) {
-                    if let selected = viewModel.selectedImage {
-                        selected
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 250, height: 250)
-                    } else {
-                        ContentUnavailableView("No Picture",
-                                               systemImage: "photo.badge.plus",
-                                               description: Text("Tap to import a photo"))
+                Section {
+                    Text("Contact image")
+                    PhotosPicker(selection: $viewModel.selectedItem, matching: .images) {
+                        if let selected = viewModel.selectedImage {
+                            selected
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 250, height: 250)
+                        } else {
+                            ContentUnavailableView("No Picture",
+                                                   systemImage: "photo.badge.plus",
+                                                   description: Text("Tap to import a photo"))
+                        }
+                    }
+                    .onChange(of: viewModel.selectedItem) {
+                        Task {
+                            await viewModel.loadSelectedImage()
+                        }
                     }
                 }
-                .onChange(of: viewModel.selectedItem) {
-                    Task {
-                        await viewModel.loadSelectedImage()
+            }
+            
+            if viewModel.showMapView {
+                let coords = viewModel.mapCoords! // Force unwrapped since they must exist if showMapView is true
+                let startPosition = MapCameraPosition.region(
+                    MKCoordinateRegion(
+                        center: CLLocationCoordinate2D(latitude: coords.latitude,
+                                                       longitude: coords.longitude),
+                        span: MKCoordinateSpan(latitudeDelta: 2, longitudeDelta: 2)
+                        )
+                    )
+                Map(initialPosition: startPosition) {
+                    Annotation("Meeting Spot", coordinate: viewModel.mapCoords!) {
+                        LocationBadgeView()
                     }
                 }
+            } else {
+                Text("Location not available")
             }
         }
         .navigationTitle(viewModel.contact?.name ?? "New Contact")
         .toolbar {
             Button("Save Contact", action: viewModel.saveContact)
         }
+        .onAppear(perform: viewModel.locationManager.start)
     }
 }
 

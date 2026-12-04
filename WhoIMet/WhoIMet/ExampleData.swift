@@ -10,6 +10,26 @@ import SwiftData
 import SwiftUI
 
 
+extension Contact {
+    static var exampleData: Contact {
+        let seattleLocation = CLLocation(latitude: 47.6062, longitude: -122.3321)
+        let locationData = try! NSKeyedArchiver.archivedData(
+                withRootObject: seattleLocation,
+                requiringSecureCoding: true
+        )
+        
+        let systemImg = UIImage(systemName: "photo.artframe")!
+                .withTintColor(.cyan, renderingMode: .alwaysOriginal)
+        let photoData = systemImg.pngData()!
+        
+        return Contact(name: "Janice Bean",
+                             notes: "Met at mobile meetup in June",
+                             location: locationData,
+                             photo: photoData)
+    }
+}
+
+
 struct ExampleData: PreviewModifier {
     static func makeSharedContext() throws -> ModelContainer {
         let container = try ModelContainer(for: Contact.self)
@@ -18,14 +38,7 @@ struct ExampleData: PreviewModifier {
         try? container.mainContext.delete(model: Contact.self)
         
         // Add a single Contact to to database
-        let systemImg = UIImage(systemName: "photo.artframe")!
-                .withTintColor(.cyan, renderingMode: .alwaysOriginal)
-        let photoData = systemImg.pngData()!
-        let person = Contact(name: "Janice Bean",
-                            notes: "Met at mobile meetup in June",
-                            photo: photoData)
-        
-        container.mainContext.insert(person)
+        container.mainContext.insert(Contact.exampleData)
         return container
     }
     
