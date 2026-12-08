@@ -13,164 +13,82 @@ import UserNotifications
 
 
 struct ProspectsView: View {
-    enum FilterType: String {
-        case everyone = "Everyone"
-        case contacted = "Contacted"
-        case uncontacted = "Uncontacted"
-    }
-    
-    @Environment(\.modelContext) var modelContext
-    @Query(sort: \Prospect.name) var prospects: [Prospect]
-    
-    @State private var isShowingScanner = false
-    @State private var selectedProspects = Set<Prospect>()
-    
-    let filter: FilterType
-    
-    var title: String {
-        return filter.rawValue
-    }
-    
-    let contactedIcon = "person.crop.circle.fill.badge.checkmark"
-    let uncontactedIcon = "person.crop.circle.badge.xmark"
+    @State private var viewModel: ProspectsView.ViewModel
     
     
-    init(filter: FilterType) {
-        self.filter = filter
-        
-        if filter != .everyone {
-            let showContactedOnly = filter == .contacted
-            
-            _prospects = Query(filter: #Predicate {
-                $0.isContacted == showContactedOnly
-            }, sort: [SortDescriptor(\Prospect.name)])
-        }
+    init(viewModel: ProspectsView.ViewModel) {
+        _viewModel = State(initialValue: viewModel)
     }
     
     
     var body: some View {
         NavigationStack {
-            List(prospects, selection: $selectedProspects) { prospect in
-                VStack(alignment: .leading) {
-                    Text(prospect.name)
-                        .font(.headline)
-                    Text(prospect.emailAddress)
-                        .foregroundStyle(.secondary)
-                }
+            List(viewModel.prospects, selection: $viewModel.selectedProspects) { prospect in
+                ProspectRowView(prospect: prospect,
+                                showIcon: viewModel.showRowIcon,
+                                uncontactedIcon: viewModel.uncontactedIcon,
+                                contactedIcon: viewModel.contactedIcon)
+                    .tag(prospect)
                     .swipeActions {
                         Button("Delete", systemImage: "trash", role: .destructive) {
-                            modelContext.delete(prospect)
+                            viewModel.delete(prospect: prospect)
                         }
                         
                         if prospect.isContacted {
-                            Button("Mark Uncontacted", systemImage: uncontactedIcon) {
+                            Button("Mark Uncontacted", systemImage: viewModel.uncontactedIcon) {
                                 prospect.isContacted.toggle()
                             }
                             .tint(.blue)
                             
                         } else {
-                            Button("Mark Contacted", systemImage: contactedIcon) {
+                            Button("Mark Contacted", systemImage: viewModel.contactedIcon) {
                                 prospect.isContacted.toggle()
                             }
                             .tint(.green)
                             
                             Button("Remind me", systemImage: "bell") {
-                                addNotification(for: prospect)
+                                viewModel.addNotification(for: prospect)
                             }
                             .tint(.orange)
                         }
                     }
-                    .tag(prospect)
+                    
             }
-                .navigationTitle(title)
+                .navigationTitle(viewModel.title)
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Scan", systemImage: "qrcode.viewfinder") {
-                            isShowingScanner = true
+                            viewModel.isShowingScanner = true
                         }
                     }
                     
                     ToolbarItem(placement: .topBarLeading) {
                         EditButton()
                     }
-                    
-                    if !selectedProspects.isEmpty {
-                        ToolbarItem(placement: .bottomBar) {
-                            Button("Delete Selected", action: deleteSelected)
-                        }
+                }
+                .safeAreaBar(edge: .bottom) {
+                    if viewModel.selectedProspects.isEmpty == false {
+                        Button("Delete Selected", action: viewModel.deleteSelected)
+                            .padding(.bottom)
                     }
                 }
-                .sheet(isPresented: $isShowingScanner) {
+                .sheet(isPresented: $viewModel.isShowingScanner) {
                     CodeScannerView(codeTypes: [.qr],
-                                    simulatedData: "Paul Hudson\npaul@hackingwithswift.com",
-                                    completion: handleScan)
+                                    simulatedData: viewModel.simulatedData,
+                                    completion: viewModel.handleScan)
                 }
-        }
-    }
-    
-    
-    func handleScan(result: Result<ScanResult, ScanError>) {
-        isShowingScanner = false
-        
-        switch result {
-        case .success(let result):
-            let details = result.string.components(separatedBy: "\n")
-            guard details.count == 2 else { return }
-            
-            let person = Prospect(name: details[0],
-                                  emailAddress: details[1],
-                                  isContacted: false)
-            modelContext.insert(person)
-            
-        case .failure(let error):
-            print("Scanning failed: \(error.localizedDescription)")
-        }
-    }
-    
-    func deleteSelected() {
-        for prospect in selectedProspects {
-            modelContext.delete(prospect)
-        }
-    }
-    
-    func addNotification(for prospect: Prospect) {
-        let center = UNUserNotificationCenter.current()
-        
-        let addRequest = {
-            let content = UNMutableNotificationContent()
-            content.title = "Contact: \(prospect.name)"
-            content.subtitle = prospect.emailAddress
-            content.sound = UNNotificationSound.default
-            
-//            var dateComponents = DateComponents()
-//            dateComponents.hour = 9
-//            let trigger = UNCalendarNotificationTrigger(dateMatching: dateComponents,
-//                                                        repeats: false)
-            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 5, repeats: false)
-            
-            let request = UNNotificationRequest(identifier: UUID().uuidString,
-                                                content: content,
-                                                trigger: trigger)
-            center.add(request)
-        }
-        
-        center.getNotificationSettings { settings in
-            if settings.authorizationStatus == .authorized {
-                addRequest()
-            } else {
-                center.requestAuthorization(options: [.alert, .badge, .sound]) { success, error in
-                    if success{
-                        addRequest()
-                    } else if let error {
-                        print(error.localizedDescription)
-                    }
-                    
+                .onAppear {
+                    viewModel.loadProspects()
                 }
-            }
         }
     }
 }
 
+
 #Preview(traits: .modifier(ExampleData())) {
-    ProspectsView(filter: .everyone)
+    @Previewable @Environment(\.modelContext) var modelContext
+    let repo = ProspectRepository(context: modelContext)
+    let viewModel = ProspectsView.ViewModel(repository: repo, filter: .everyone)
+    
+    ProspectsView(viewModel: viewModel)
 }

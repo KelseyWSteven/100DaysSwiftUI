@@ -10,60 +10,40 @@ import CoreImage.CIFilterBuiltins
 
 
 struct MeView: View {
-    @AppStorage("name") private var name = "Anonymous"
-    @AppStorage("emailAddress") private var emailAddress = "you@yoursite.com"
-    
-    @State private var qrCode = UIImage()
-    
-    let context = CIContext()
-    let filter = CIFilter.qrCodeGenerator()
+    @State private var viewModel = MeView.ViewModel()
     
     
     var body: some View {
         NavigationStack {
             Form {
-                TextField("Name", text: $name)
+                TextField("Name", text: $viewModel.name)
                     .textContentType(.name)
                     .font(.title)
-                TextField("Email Address", text: $emailAddress)
+                TextField("Email Address", text: $viewModel.emailAddress)
                     .textContentType(.emailAddress)
                     .font(.title)
                 
                 HStack {
                     Spacer()
-                    Image(uiImage: qrCode)
+                    Image(uiImage: viewModel.qrCode)
                         .interpolation(.none)
                         .resizable()
                         .scaledToFit()
                         .frame(width: 200, height: 200)
                         .contextMenu {
-                            ShareLink(item: Image(uiImage: qrCode), preview: SharePreview("My QR Code", image: Image(uiImage: qrCode)))
+                            let preview = SharePreview("My QR Code",
+                                                       image: Image(uiImage: viewModel.qrCode))
+                            ShareLink(item: Image(uiImage: viewModel.qrCode),
+                                      preview: preview)
                         }
                     Spacer()
                 }
             }
             .navigationTitle("Your code")
-            .onAppear(perform: updateCode)
-            .onChange(of: name, updateCode)
-            .onChange(of: emailAddress, updateCode)
+            .onAppear(perform: viewModel.updateCode)
+            .onChange(of: viewModel.name, viewModel.updateCode)
+            .onChange(of: viewModel.emailAddress, viewModel.updateCode)
         }
-    }
-    
-    
-    func updateCode() {
-        qrCode = generateQRCode(from: "\(name)\n\(emailAddress)")
-    }
-    
-    func generateQRCode(from string: String) -> UIImage {
-        filter.message = Data(string.utf8)
-        
-        if let outputImage = filter.outputImage {
-            if let cgImage = context.createCGImage(outputImage, from: outputImage.extent) {
-                return UIImage(cgImage: cgImage)
-            }
-        }
-        
-        return UIImage(systemName: "xmark.circle") ?? UIImage()
     }
 }
 

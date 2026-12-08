@@ -6,22 +6,37 @@
 //
 
 import SwiftUI
+import SwiftData
+
 
 struct ContentView: View {
+    @Environment(\.modelContext) private var modelContext
+
     var body: some View {
+        let repo = ProspectRepository(context: modelContext)
+
         TabView {
-            ProspectsView(filter: .everyone)
+            let allVM = ProspectsView.ViewModel(repository: repo,
+                                                filter: .everyone)
+            ProspectsView(viewModel: allVM)
                 .tabItem {
                     Label("Everyone", systemImage: "person.3")
                 }
-            ProspectsView(filter: .contacted)
+            
+            let contactedVM = ProspectsView.ViewModel(repository: repo,
+                                                      filter: .contacted)
+            ProspectsView(viewModel: contactedVM)
                 .tabItem {
                     Label("Contacted", systemImage: "checkmark.circle")
                 }
-            ProspectsView(filter: .uncontacted)
+            
+            let uncontactedVM = ProspectsView.ViewModel(repository: repo,
+                                                      filter: .uncontacted)
+            ProspectsView(viewModel: uncontactedVM)
                 .tabItem {
                     Label("Uncontacted", systemImage: "questionmark.diamond")
                 }
+            
             MeView()
                 .tabItem {
                     Label("Me", systemImage: "person.crop.square")
