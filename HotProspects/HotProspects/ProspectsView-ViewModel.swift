@@ -11,6 +11,9 @@ import CodeScanner
 //import SwiftData
 
 
+
+
+
 extension ProspectsView {
     enum LoadingState {
         case loading, success, failed
@@ -18,12 +21,6 @@ extension ProspectsView {
     
     @Observable
     class ViewModel {
-        enum FilterType: String {
-            case everyone = "Everyone"
-            case contacted = "Contacted"
-            case uncontacted = "Uncontacted"
-        }
-        
         private let repository: ProspectRepositoryProtocol
         
         let filter: FilterType

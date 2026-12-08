@@ -10,29 +10,19 @@ import SwiftData
 
 
 struct ContentView: View {
-    @Environment(\.modelContext) private var modelContext
-
     var body: some View {
-        let repo = ProspectRepository(context: modelContext)
-
         TabView {
-            let allVM = ProspectsView.ViewModel(repository: repo,
-                                                filter: .everyone)
-            ProspectsView(viewModel: allVM)
+            ProspectsRootView(filter: .everyone)
                 .tabItem {
                     Label("Everyone", systemImage: "person.3")
                 }
             
-            let contactedVM = ProspectsView.ViewModel(repository: repo,
-                                                      filter: .contacted)
-            ProspectsView(viewModel: contactedVM)
+            ProspectsRootView(filter: .contacted)
                 .tabItem {
                     Label("Contacted", systemImage: "checkmark.circle")
                 }
             
-            let uncontactedVM = ProspectsView.ViewModel(repository: repo,
-                                                      filter: .uncontacted)
-            ProspectsView(viewModel: uncontactedVM)
+            ProspectsRootView(filter: .uncontacted)
                 .tabItem {
                     Label("Uncontacted", systemImage: "questionmark.diamond")
                 }

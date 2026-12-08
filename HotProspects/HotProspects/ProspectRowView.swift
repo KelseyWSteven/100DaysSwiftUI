@@ -17,19 +17,21 @@ struct ProspectRowView: View {
     
     
     var body: some View {
-        HStack {
-            VStack(alignment: .leading) {
-                Text(prospect.name)
-                    .font(.headline)
-                Text(prospect.emailAddress)
-                    .foregroundStyle(.secondary)
-            }
-            
-            if showIcon {
-                Spacer()
+        NavigationLink(value: Route.detailView(prospect)) {
+            HStack {
+                VStack(alignment: .leading) {
+                    Text(prospect.name)
+                        .font(.headline)
+                    Text(prospect.emailAddress)
+                        .foregroundStyle(.secondary)
+                }
                 
-                let imageName = prospect.isContacted ? contactedIcon : uncontactedIcon
-                Image(systemName: imageName)
+                if showIcon {
+                    Spacer()
+                    
+                    let imageName = prospect.isContacted ? contactedIcon : uncontactedIcon
+                    Image(systemName: imageName)
+                }
             }
         }
     }
