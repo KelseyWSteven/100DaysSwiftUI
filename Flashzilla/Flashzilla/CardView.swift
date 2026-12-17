@@ -14,8 +14,11 @@ struct CardView: View {
 
     let card: Card
     var removal: (() -> Void)? = nil
+    var reAdd: (() -> Void)? = nil
+
     
     @State private var isShowingAnswer = false
+    @State private var dragEndedEarly = false
     @State private var offset = CGSize.zero
     
     
@@ -30,7 +33,9 @@ struct CardView: View {
                     accessibilityDifferentiateWithoutColor
                     ? nil
                     : RoundedRectangle(cornerRadius: 25)
-                        .fill(offset.width > 0 ? .green : .red)
+                        .fill(offset.width > 0 && !dragEndedEarly
+                              ? .green
+                              : .red)
                 )
                 .shadow(radius: 10)
 
@@ -63,12 +68,19 @@ struct CardView: View {
             DragGesture()
                 .onChanged { gesture in
                     offset = gesture.translation
+                    dragEndedEarly = false
                 }
                 .onEnded { _ in
                     if abs(offset.width) > 100 {
-                        removal?()
+                        if offset.width > 0 {
+                            removal?()
+                        } else {
+                            reAdd?()
+                        }
+                        dragEndedEarly = false
                     } else {
                         offset = .zero
+                        dragEndedEarly = true
                     }
                 }
         )
@@ -80,5 +92,6 @@ struct CardView: View {
 }
 
 #Preview {
-    CardView(card: .example)
+    CardView(card: Card(prompt: "Who played the 13th Doctor in Doctor Who?",
+                        answer: "Jodie Whittaker"))
 }

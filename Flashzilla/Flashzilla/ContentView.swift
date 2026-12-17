@@ -46,12 +46,20 @@ struct ContentView: View {
                     .clipShape(.capsule)
                 
                 ZStack {
-                    ForEach(0..<cards.count, id: \.self) { index in
-                        CardView(card: cards[index]) {
-                               withAnimation {
-                                   removeCard(at: index)
-                               }
-                            }
+                    ForEach(cards) { card in
+                        // We know this card exists in the array and will not crash on force unwrap
+                        let index = cards.firstIndex(of: card)!
+                        CardView(card: cards[index],
+                                 removal: {
+                                    withAnimation {
+                                        updateCardsAndTimer(at: index)
+                                    }
+                                }, reAdd:{
+                                    withAnimation {
+                                        reAddCard(at: index)
+                                    }
+                                }
+                        )
                             .stacked(at: index, in: cards.count)
                             .allowsHitTesting(index == cards.count - 1)
                             .accessibilityHidden(index < cards.count - 1)
@@ -95,7 +103,7 @@ struct ContentView: View {
                     HStack {
                         Button {
                             withAnimation {
-                                removeCard(at: cards.count - 1)
+                                reAddCard(at: cards.count - 1)
                             }
                         } label: {
                             Image(systemName: "xmark.circle")
@@ -110,7 +118,7 @@ struct ContentView: View {
 
                         Button {
                             withAnimation {
-                                removeCard(at: cards.count - 1)
+                                updateCardsAndTimer(at: cards.count - 1)
                             }
                         } label: {
                             Image(systemName: "checkmark.circle")
@@ -149,15 +157,28 @@ struct ContentView: View {
         .onAppear(perform: resetCards)
     }
     
-    
-    func removeCard(at index: Int) {
-        guard index >= 0 else { return }
-        
-        cards.remove(at: index)
+    func updateCardsAndTimer(at index: Int) {
+        removeCard(at: index)
         
         if cards.isEmpty {
             isActive = false
         }
+    }
+    
+    func removeCard(at index: Int) {
+        guard index >= 0 else { return }
+        cards.remove(at: index)
+    }
+    
+    func reAddCard(at index: Int) {
+        let card = cards[index]
+        removeCard(at: index)
+        
+        let newCard = Card(id: UUID(),
+                           prompt: card.prompt,
+                           answer: card.answer)
+        let randomIndex = Int.random(in: 0...cards.count)
+        cards.insert(newCard, at: randomIndex)
     }
     
     func resetCards() {
